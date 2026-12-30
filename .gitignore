@@ -1,0 +1,28 @@
+# Python / Build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+dist/
+*.spec
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# Lab data & local outputs (never commit private instrument data)
+*.raw/
+*.SPL
+*.spl
+*.xlsx
+*.xls
+*.csv
+*.mzML
+*.mzXML
+smoke_err.txt
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

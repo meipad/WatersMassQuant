@@ -1,0 +1,1907 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WatersMassQuant</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --surface-subtle: #f8fafc;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --text: #0f172a;
+    --text-2: #475569;
+    --text-muted: #94a3b8;
+    --primary: #0f4c75;
+    --primary-hover: #0a3858;
+    --accent: #0284c7;
+    --accent-soft: #e0f2fe;
+    --emerald: #059669;
+    --emerald-hover: #047857;
+    --emerald-soft: #d1fae5;
+    --amber: #d97706;
+    --amber-soft: #fef3c7;
+    --rose: #dc2626;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07);
+    --font-sans: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, sans-serif;
+    --font-mono: "Cascadia Code", "Consolas", "Segoe UI", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; width: 100%; overflow: hidden;
+    font-family: var(--font-sans); font-size: 13px; color: var(--text);
+    background: var(--bg); user-select: none; -webkit-font-smoothing: antialiased;
+  }
+
+  .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  /* Header Bar */
+  .topbar {
+    height: 58px; flex-shrink: 0; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 9px; padding: 0 14px;
+    box-shadow: var(--shadow-sm); z-index: 20;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; margin-right: 4px; flex-shrink: 0; }
+  .brand-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #0f4c75 0%, #0284c7 100%);
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.15; }
+  .brand-title { font-weight: 700; font-size: 14px; color: var(--primary); letter-spacing: -0.2px; }
+  .brand-sub { font-size: 10.5px; color: var(--text-muted); }
+
+  .v-sep { width: 1px; height: 26px; background: var(--border); margin: 0 2px; flex-shrink: 0; }
+
+  .file-pill {
+    display: flex; align-items: center; gap: 6px; background: var(--surface-subtle);
+    border: 1px solid var(--border); border-radius: 8px; padding: 3px 4px 3px 10px;
+    min-width: 0; flex: 1; max-width: 300px; transition: border-color 0.15s;
+  }
+  .file-pill:hover { border-color: var(--border-strong); }
+  .file-pill-text {
+    flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 12px; color: var(--text-2);
+  }
+  .file-pill-text.empty { color: var(--text-muted); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid transparent; border-radius: 7px; font-family: inherit;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 6px 12px;
+    transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
+  }
+  .btn:active { transform: translateY(0.5px); }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-accent:hover { background: #0369a1; }
+  .btn-emerald {
+    background: linear-gradient(135deg, #059669, #047857); color: #fff;
+    padding: 7px 15px; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+  }
+  .btn-emerald:hover { filter: brightness(1.06); }
+  .btn-ghost { background: #fff; color: var(--text-2); border-color: var(--border); }
+  .btn-ghost:hover { background: var(--surface-subtle); border-color: var(--border-strong); color: var(--text); }
+  .btn-soft { background: var(--accent-soft); color: #0369a1; }
+  .btn-soft:hover { background: #bae6fd; }
+  .btn-sm { padding: 4px 9px; font-size: 11.5px; border-radius: 6px; }
+  .btn-xs { padding: 3px 7px; font-size: 11px; border-radius: 5px; font-weight: 500; }
+
+  .match-badge {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 600;
+    background: var(--surface-subtle); color: var(--text-2); border: 1px solid var(--border);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .match-badge.ok { background: var(--emerald-soft); color: #065f46; border-color: #a7f3d0; }
+  .match-badge.warn { background: var(--amber-soft); color: #92400e; border-color: #fde68a; }
+  .match-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  .lang-switch {
+    display: inline-flex; background: #e2e8f0; padding: 2px; border-radius: 7px;
+    gap: 2px; flex-shrink: 0;
+  }
+  .lang-btn {
+    border: none; background: transparent; padding: 4px 8px; border-radius: 5px;
+    font-size: 11px; font-weight: 700; color: var(--text-2); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .lang-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+  /* Workspace */
+  .workspace { flex: 1; min-height: 0; display: flex; gap: 10px; padding: 10px; overflow: hidden; }
+
+  /* Left Sidebar */
+  .sidebar { width: 348px; flex-shrink: 0; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .card-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    background: #fcfdff;
+  }
+  .card-title {
+    font-size: 12.5px; font-weight: 700; color: var(--primary);
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* Channel List */
+  .ch-card { flex: 1; min-height: 200px; }
+  .ch-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .ch-item {
+    display: flex; align-items: center; gap: 8px; padding: 7px 9px;
+    border-radius: 8px; border: 1px solid transparent; cursor: pointer;
+    transition: all 0.12s ease;
+  }
+  .ch-item:hover { background: var(--surface-subtle); border-color: var(--border); }
+  .ch-item.active { background: #eff6ff; border-color: #93c5fd; }
+  .ch-chk { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+  .ch-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .ch-top { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .pol-tag { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; }
+  .pol-pos { background: #fef3c7; color: #b45309; }
+  .pol-neg { background: #e0f2fe; color: #0369a1; }
+  .pol-tic { background: #f1f5f9; color: #475569; }
+  .pol-xic { background: #ede9fe; color: #6d28d9; }
+  .ch-mz {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ch-sub { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
+  .cmp-pill {
+    background: #f1f5f9; color: #334155; padding: 0px 6px; border-radius: 4px;
+    font-weight: 600; max-width: 135px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .ch-sig { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex-shrink: 0; width: 64px; }
+  .ch-sig-num { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .ch-sig-bar-bg { width: 58px; height: 4px; background: #e2e8f0; border-radius: 2px; overflow: hidden; }
+  .ch-sig-bar { height: 100%; background: linear-gradient(90deg, #38bdf8, #0284c7); border-radius: 2px; }
+  .ch-sig-bar.high { background: linear-gradient(90deg, #10b981, #059669); }
+
+  /* Params Panel */
+  .param-card { flex-shrink: 0; }
+  .param-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 9px; }
+  .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .field-lbl { font-size: 12px; color: var(--text-2); font-weight: 500; white-space: nowrap; }
+  .input, .select {
+    font-family: inherit; font-size: 12px; color: var(--text);
+    background: var(--surface-subtle); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 8px; outline: none; transition: border-color 0.15s;
+  }
+  .input:focus, .select:focus { border-color: var(--accent); background: #fff; box-shadow: 0 0 0 2px rgba(2,132,199,0.12); }
+  .input-num { width: 72px; text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+  .seg { display: inline-flex; background: #e2e8f0; padding: 2px; border-radius: 7px; gap: 2px; }
+  .seg-btn {
+    border: none; background: transparent; padding: 4px 10px; border-radius: 5px;
+    font-size: 11.5px; font-weight: 600; color: var(--text-2); cursor: pointer; transition: all 0.15s;
+  }
+  .seg-btn.active { background: #fff; color: var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
+
+  .switch-wrap { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; color: var(--text-2); }
+  .switch {
+    position: relative; width: 34px; height: 19px; background: #cbd5e1;
+    border-radius: 999px; transition: background 0.18s; flex-shrink: 0;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
+    background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    transition: transform 0.18s;
+  }
+  input.switch-inp { display: none; }
+  input.switch-inp:checked + .switch { background: var(--accent); }
+  input.switch-inp:checked + .switch::after { transform: translateX(15px); }
+
+  /* Right Panel */
+  .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
+  .plot-card { height: 52%; min-height: 220px; position: relative; }
+  .plot-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 12px; border-bottom: 1px solid var(--border); background: #fcfdff; flex-shrink: 0;
+  }
+  .plot-title-group { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+  .plot-sample-title { font-size: 13px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .plot-hint { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+  .plot-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  .plot-canvas-wrap { flex: 1; min-height: 0; position: relative; background: #ffffff; cursor: crosshair; }
+  #chromCanvas { width: 100%; height: 100%; display: block; }
+
+  .plot-overlay-card {
+    position: absolute; top: 12px; right: 16px; pointer-events: none;
+    background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px;
+    box-shadow: var(--shadow-md); min-width: 220px; display: none;
+  }
+  .poc-area-lbl { font-size: 10.5px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .poc-area-val { font-family: var(--font-mono); font-size: 20px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .poc-grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 11.5px; }
+  .poc-k { color: var(--text-muted); }
+  .poc-v { font-family: var(--font-mono); color: var(--text); text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .mode-pill { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .mode-auto { background: var(--emerald-soft); color: #065f46; }
+  .mode-fixed { background: var(--accent-soft); color: #0369a1; }
+  .mode-manual { background: var(--amber-soft); color: #b45309; }
+
+  .plot-tooltip {
+    position: absolute; pointer-events: none; display: none;
+    background: rgba(15, 23, 42, 0.9); color: #fff; border-radius: 6px;
+    padding: 5px 8px; font-size: 11px; font-family: var(--font-mono);
+    line-height: 1.45; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 15;
+    white-space: nowrap;
+  }
+
+  .h-splitter { height: 8px; flex-shrink: 0; cursor: row-resize; display: flex; align-items: center; justify-content: center; }
+  .h-splitter::after { content: ""; width: 44px; height: 3px; border-radius: 2px; background: #cbd5e1; transition: background 0.15s; }
+  .h-splitter:hover::after { background: var(--accent); }
+
+  /* Sequence Table */
+  .table-card { flex: 1; min-height: 160px; }
+  .table-hdr {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 8px 12px; border-bottom: 1px solid var(--border); background: #fcfdff; flex-shrink: 0;
+  }
+  .table-tools { display: flex; align-items: center; gap: 8px; }
+  .search-inp { width: 170px; padding: 4px 9px; font-size: 12px; }
+  .table-scroll { flex: 1; overflow: auto; }
+  table.seq-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+  table.seq-table thead th {
+    position: sticky; top: 0; z-index: 5; background: #f1f5f9; color: var(--primary);
+    font-weight: 700; text-align: left; padding: 7px 10px;
+    border-bottom: 1px solid var(--border-strong); border-right: 1px solid #e2e8f0;
+    white-space: nowrap;
+  }
+  table.seq-table thead th.num { text-align: right; }
+  table.seq-table thead th.area-col { background: #e6f2fa; color: #0c4a6e; }
+  table.seq-table tbody td {
+    padding: 6px 10px; border-bottom: 1px solid #f1f5f9; border-right: 1px solid #f8fafc;
+    white-space: nowrap; color: var(--text);
+  }
+  table.seq-table tbody td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  table.seq-table tbody tr:nth-child(even) { background: #fafcff; }
+  table.seq-table tbody tr:hover { background: #f0f9ff; }
+  table.seq-table tbody tr.selected { background: #dbeafe !important; }
+  table.seq-table tbody tr.unmatched { background: #fffbeb; color: #92400e; }
+  table.seq-table tbody tr.unlisted { background: #eef2ff; }
+  .manual-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin-right: 4px; vertical-align: middle; }
+  .status-tag { font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 4px; }
+  .st-ok { background: #dcfce7; color: #166534; }
+  .st-miss { background: #fef3c7; color: #92400e; }
+  .st-extra { background: #e0e7ff; color: #3730a3; }
+
+  .footer {
+    height: 30px; flex-shrink: 0; background: var(--surface); border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; font-size: 11.5px; color: var(--text-2);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.42); backdrop-filter: blur(2px);
+    display: none; align-items: center; justify-content: center; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff; border-radius: 12px; width: 390px; box-shadow: 0 16px 40px rgba(15,23,42,0.22);
+    border: 1px solid var(--border); overflow: hidden;
+  }
+  .modal-hdr {
+    padding: 14px 16px; border-bottom: 1px solid var(--border); font-weight: 700; color: var(--primary);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 11px; }
+  .modal-ftr {
+    padding: 12px 16px; border-top: 1px solid var(--border); background: var(--surface-subtle);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  .toast {
+    position: fixed; bottom: 42px; right: 18px; z-index: 60;
+    background: #0f172a; color: #fff; padding: 10px 15px; border-radius: 9px;
+    font-size: 12.5px; box-shadow: 0 8px 24px rgba(15,23,42,0.28);
+    display: none; align-items: center; gap: 10px; max-width: 480px;
+  }
+  .toast.show { display: flex; }
+  .toast.err { background: #991b1b; }
+  .toast.ok { background: #065f46; }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 19h18" opacity="0.55"/>
+          <path d="M4 19c3 0 4.2-13 7-13s3.8 13 6.5 13c1.2 0 1.8-5 2.5-5"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">WatersMassQuant</span>
+        <span class="brand-sub" data-i18n="brandSub">MassLynx 批量积分工作站</span>
+      </div>
+    </div>
+
+    <div class="v-sep"></div>
+
+    <div class="file-pill" data-i18n-title="splPillTip">
+      <span class="file-pill-text empty" id="splPathText" data-i18n="splEmpty">① 未选序列表 (.SPL / Excel)</span>
+      <button class="btn btn-primary btn-sm" id="btnPickSpl" data-i18n="btnPickSpl">选择序列表</button>
+    </div>
+
+    <div class="file-pill" data-i18n-title="rawPillTip">
+      <span class="file-pill-text empty" id="rawPathText" data-i18n="rawEmpty">② 未选 RawData 文件夹</span>
+      <button class="btn btn-primary btn-sm" id="btnPickRaw" data-i18n="btnPickRaw">选择 RAW 目录</button>
+    </div>
+
+    <select class="select" id="selMatchCol" style="width:124px; display:none;"></select>
+
+    <div class="match-badge" id="matchBadge">
+      <span class="match-dot"></span>
+      <span id="matchBadgeText" data-i18n="waitImport">等待导入数据</span>
+    </div>
+
+    <div style="flex:1"></div>
+
+    <div class="lang-switch" id="langSwitch" title="Switch Language / 切换语言">
+      <button class="lang-btn active" data-lang="zh">中</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+
+    <button class="btn btn-emerald" id="btnExport">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+      </svg>
+      <span data-i18n="btnExport">导出 Excel</span>
+    </button>
+  </header>
+
+  <!-- WORKSPACE -->
+  <main class="workspace">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <section class="card ch-card">
+        <div class="card-hdr">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span data-i18n="channelsTitle">通道选择</span>
+            <span id="chCountBadge" style="font-weight:500;color:var(--text-muted);font-size:11px;"></span>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-soft btn-xs" id="btnAddXic" data-i18n="btnAddXic">+ XIC</button>
+            <button class="btn btn-ghost btn-xs" id="btnHighSig" data-i18n="btnHighSig">高信号</button>
+            <button class="btn btn-ghost btn-xs" id="btnClearCh" data-i18n="btnClearCh">清空</button>
+          </div>
+        </div>
+        <div class="ch-list" id="chList"></div>
+      </section>
+
+      <section class="card param-card">
+        <div class="card-hdr">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span data-i18n="paramsTitle">当前通道积分参数</span>
+          </div>
+          <span id="curChKeyTag" style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">--</span>
+        </div>
+        <div class="param-body">
+          <div class="field-row">
+            <span class="field-lbl" data-i18n="lblAlias">通道名称</span>
+            <div style="display:flex;gap:5px;flex:1;justify-content:flex-end;">
+              <input class="input" id="inpAlias" data-i18n-placeholder="phAlias" style="width:155px;" />
+              <button class="btn btn-ghost btn-sm" id="btnApplyAlias" data-i18n="btnRename">改名</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <span class="field-lbl" data-i18n="lblMode">积分模式</span>
+            <div class="seg" id="segMode">
+              <button class="seg-btn active" data-mode="auto_peak" data-i18n="modeAuto">自动寻峰</button>
+              <button class="seg-btn" data-mode="fixed_window" data-i18n="modeFixed">固定窗口</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <span class="field-lbl" data-i18n="lblRtWin">RT 窗口 (min)</span>
+            <div style="display:flex;align-items:center;gap:4px;">
+              <input class="input input-num" id="inpRtStart" type="number" step="0.01" value="0.000" />
+              <span style="color:var(--text-muted);">–</span>
+              <input class="input input-num" id="inpRtEnd" type="number" step="0.01" value="5.000" />
+              <button class="btn btn-soft btn-sm" id="btnAutoWin" data-i18n="btnAutoWin">推荐</button>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <span class="field-lbl" data-i18n="lblSmooth">曲线平滑</span>
+            <select class="select" id="selSmooth" style="width:200px;"></select>
+          </div>
+
+          <div class="field-row">
+            <span class="field-lbl" data-i18n="lblUnit">面积单位</span>
+            <div class="seg" id="segUnit">
+              <button class="seg-btn active" data-unit="min" data-i18n="unitMin">强度 × min</button>
+              <button class="seg-btn" data-unit="sec" data-i18n="unitSec">强度 × sec</button>
+            </div>
+          </div>
+
+          <div class="field-row" style="padding-top:2px;">
+            <label class="switch-wrap">
+              <input type="checkbox" class="switch-inp" id="chkBaseline" checked />
+              <span class="switch"></span>
+              <span data-i18n="lblBaseline">扣除起止连线基线</span>
+            </label>
+            <button class="btn btn-ghost btn-xs" id="btnClearManual" data-i18n="btnClearManual">清除本通道手动</button>
+          </div>
+
+          <button class="btn btn-accent" id="btnBatchIntegrate" style="width:100%;margin-top:2px;padding:8px;" data-i18n="btnBatchIntegrate">
+            ▶ 一键批量积分（全部已选通道）
+          </button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- RIGHT WORKSPACE -->
+    <section class="main-col">
+      <section class="card plot-card" id="plotCard">
+        <div class="plot-toolbar">
+          <div class="plot-title-group">
+            <span class="plot-sample-title" id="plotTitle" data-i18n="plotPreview">色谱图预览</span>
+            <span class="plot-hint" id="plotHint" data-i18n="plotHint">左键拖选改积分边界 · 滚轮缩放 · 双击切全图</span>
+          </div>
+          <div class="plot-actions">
+            <label class="switch-wrap" style="margin-right:4px;">
+              <input type="checkbox" class="switch-inp" id="chkOverlay" />
+              <span class="switch"></span>
+              <span style="font-size:11.5px;" data-i18n="lblOverlay">多选叠图</span>
+            </label>
+            <button class="btn btn-ghost btn-sm" id="btnToggleZoom" data-i18n="btnFullView">显示全图</button>
+            <button class="btn btn-ghost btn-sm" id="btnResetOne" data-i18n="btnResetOne">重置当前针</button>
+            <button class="btn btn-soft btn-sm" id="btnSyncAll" data-i18n="btnSyncAll">同步边界到全批</button>
+          </div>
+        </div>
+        <div class="plot-canvas-wrap" id="canvasWrap">
+          <canvas id="chromCanvas"></canvas>
+          <div class="plot-overlay-card" id="plotOverlayCard">
+            <div class="poc-area-lbl">
+              <span id="pocUnitLbl">峰面积</span>
+              <span class="mode-pill mode-auto" id="pocModePill">自动寻峰</span>
+            </div>
+            <div class="poc-area-val" id="pocAreaVal">0.000</div>
+            <div class="poc-grid">
+              <span class="poc-k" data-i18n="pocRt">峰顶 RT</span><span class="poc-v" id="pocRtVal">-</span>
+              <span class="poc-k" data-i18n="pocHeight">峰高</span><span class="poc-v" id="pocHeightVal">-</span>
+              <span class="poc-k" data-i18n="pocRange">积分区间</span><span class="poc-v" id="pocRangeVal">-</span>
+              <span class="poc-k" data-i18n="pocSmooth">曲线平滑</span><span class="poc-v" id="pocSmoothVal">-</span>
+            </div>
+          </div>
+          <div class="plot-tooltip" id="plotTooltip"></div>
+        </div>
+      </section>
+
+      <div class="h-splitter" id="hSplitter"></div>
+
+      <section class="card table-card">
+        <div class="table-hdr">
+          <div class="card-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            <span data-i18n="tableTitle">序列表与峰面积预览</span>
+            <span style="font-weight:400;color:var(--text-muted);font-size:11px;" data-i18n="tableHint">（支持 ↑ / ↓ 逐针巡检，Ctrl 多选叠图）</span>
+          </div>
+          <div class="table-tools">
+            <label class="switch-wrap" id="wrapUnlisted" style="display:none;">
+              <input type="checkbox" class="switch-inp" id="chkUnlisted" />
+              <span class="switch"></span>
+              <span style="font-size:11.5px;" data-i18n="lblUnlisted">附带未列 RAW</span>
+            </label>
+            <input class="input search-inp" id="inpSearch" data-i18n-placeholder="phSearch" />
+          </div>
+        </div>
+        <div class="table-scroll" id="tableScroll">
+          <table class="seq-table">
+            <thead id="seqThead"></thead>
+            <tbody id="seqTbody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="footerStatus"></span>
+    <span style="color:var(--text-muted);" data-i18n="footerMeta">WatersMassQuant v2.0 · 纯本地离线计算</span>
+  </footer>
+</div>
+
+<!-- ADD XIC MODAL -->
+<div class="modal-backdrop" id="xicModal">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span data-i18n="xicModalTitle">提取自定义 XIC 通道</span>
+      <button class="btn btn-ghost btn-xs" id="btnCloseXic">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <span class="field-lbl" data-i18n="xicFunc">目标 Function</span>
+        <select class="select" id="xicFuncSel" style="width:220px;"></select>
+      </div>
+      <div class="field-row">
+        <span class="field-lbl" data-i18n="xicMz">目标 m/z</span>
+        <input class="input" id="xicMzInp" type="number" step="0.01" value="412.06" style="width:220px;" />
+      </div>
+      <div class="field-row">
+        <span class="field-lbl" data-i18n="xicTol">质量容差 (±Da)</span>
+        <input class="input" id="xicTolInp" type="number" step="0.05" value="0.5" style="width:220px;" />
+      </div>
+      <div class="field-row">
+        <span class="field-lbl" data-i18n="xicName">通道名称 (可选)</span>
+        <input class="input" id="xicNameInp" data-i18n-placeholder="phXicName" style="width:220px;" />
+      </div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" id="btnCancelXic" data-i18n="btnCancel">取消</button>
+      <button class="btn btn-primary" id="btnOkXic" data-i18n="btnAddCh">添加通道</button>
+    </div>
+  </div>
+</div>
+
+<!-- EXPORT SUCCESS MODAL -->
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal" style="width:450px;">
+    <div class="modal-hdr" style="color:var(--emerald);">
+      <span data-i18n="expModalTitle">✓ Excel 导出成功</span>
+      <button class="btn btn-ghost btn-xs" id="btnCloseExp">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12.5px;color:var(--text-2);line-height:1.5;" data-i18n="expSavedTo">文件已保存至：</div>
+      <div id="exportPathBox" style="background:var(--surface-subtle);border:1px solid var(--border);border-radius:7px;padding:9px 10px;font-family:var(--font-mono);font-size:11.5px;word-break:break-all;user-select:text;"></div>
+      <div style="font-size:11.5px;color:var(--text-muted);" data-i18n="expDesc">包含 3 个工作表：峰面积汇总（序列表+面积）、完整积分明细、方法与参数。</div>
+    </div>
+    <div class="modal-ftr">
+      <button class="btn btn-ghost" id="btnOpenExpFolder" data-i18n="btnOpenFolder">定位文件夹</button>
+      <button class="btn btn-emerald" id="btnOpenExpFile" data-i18n="btnOpenExcel">立即打开 Excel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const I18N = {
+  zh: {
+    brandSub: "MassLynx 批量积分工作站",
+    splPillTip: "支持 MassLynx 原生 .SPL、Excel (.xlsx) 与 CSV",
+    rawPillTip: "选择包含 Waters .raw 文件夹的目录",
+    splEmpty: "① 未选序列表 (.SPL / Excel)",
+    rawEmpty: "② 未选 RawData 文件夹",
+    btnPickSpl: "选择序列表",
+    btnPickRaw: "选择 RAW 目录",
+    waitImport: "等待导入数据",
+    btnExport: "导出 Excel",
+    matchPrefix: "匹配: ",
+    matchOk: (m, t, extra) => `匹配 ${m}/${t}${extra > 0 ? ` · 另 ${extra} 未列` : ""}`,
+    matchWarn: (m, t, u) => `已匹配 ${m}/${t} (缺 ${u})`,
+    channelsTitle: "通道选择",
+    chCount: (c, t) => `(已选 ${c}/${t})`,
+    btnAddXic: "+ XIC",
+    btnHighSig: "高信号",
+    btnClearCh: "清空",
+    chEmptyHtml: "选择序列表或 RAW 目录后<br/>自动列出全部 MRM / SIR / TIC 通道",
+    unnamed: "未命名",
+    ticName: "总离子流 (TIC)",
+    sigTip: "批最大响应峰高",
+    paramsTitle: "当前通道积分参数",
+    lblAlias: "通道名称",
+    phAlias: "自定义名称 (如 联苯吡菌胺)",
+    btnRename: "改名",
+    lblMode: "积分模式",
+    modeAuto: "自动寻峰",
+    modeFixed: "固定窗口",
+    modeManual: "手动微调",
+    lblRtWin: "RT 窗口 (min)",
+    btnAutoWin: "推荐",
+    lblSmooth: "曲线平滑",
+    smoothOpts: [
+      ["none:0", "无平滑 (原始信号)"],
+      ["savgol:5", "Savitzky-Golay 5点 (轻)"],
+      ["savgol:7", "Savitzky-Golay 7点 (中)"],
+      ["savgol:9", "Savitzky-Golay 9点 (较强)"],
+      ["savgol:11", "Savitzky-Golay 11点 (强)"],
+      ["savgol:15", "Savitzky-Golay 15点 (很强)"],
+      ["gaussian:12", "高斯平滑 轻度 (σ=1.2)"],
+      ["gaussian:20", "高斯平滑 中度 (σ=2.0)"],
+      ["gaussian:30", "高斯平滑 强力 (σ=3.0)"],
+    ],
+    lblUnit: "面积单位",
+    unitMin: "强度 × min",
+    unitSec: "强度 × sec",
+    lblBaseline: "扣除起止连线基线",
+    btnClearManual: "清除本通道手动",
+    btnBatchIntegrate: "▶ 一键批量积分（全部已选通道）",
+    plotPreview: "色谱图预览",
+    plotHint: "左键拖选改积分边界 · 滚轮缩放 · 双击切全图",
+    lblOverlay: "多选叠图",
+    btnFullView: "显示全图",
+    btnPeakZoom: "放大峰区",
+    btnResetOne: "重置当前针",
+    btnSyncAll: "同步边界到全批",
+    pocRt: "峰顶 RT",
+    pocHeight: "峰高",
+    pocRange: "积分区间",
+    pocSmooth: "曲线平滑",
+    pocAreaMin: "峰面积 (强度×min)",
+    pocAreaSec: "峰面积 (强度×sec)",
+    axisRt: "保留时间 RT (min)",
+    rawSignal: "原始信号",
+    plotEmpty: "选择序列表与 RawData 文件夹后，点击任意样品即可查看色谱峰",
+    overlayTitle: (n, lbl, sm) => `多针叠图 (${n} 针) · ${lbl}${sm ? " · " + sm : ""}`,
+    ttSmooth: "平滑",
+    ttRaw: "原始",
+    ttInt: "强度",
+    tableTitle: "序列表与峰面积预览",
+    tableHint: "（支持 ↑ / ↓ 逐针巡检，Ctrl 多选叠图）",
+    lblUnlisted: "附带未列 RAW",
+    phSearch: "搜索样品名 / RAW...",
+    tableEmpty: "请选择序列表与 RawData 文件夹",
+    colStatus: "状态",
+    colArea: "面积",
+    stMatched: "已匹配",
+    stUnmatched: "未找到RAW",
+    stUnlisted: "目录补充RAW",
+    manualTip: "已手动微调积分边界",
+    footerReady: "就绪：点击左上角选择 MassLynx .SPL 序列表或 RawData 文件夹。",
+    footerMeta: "WatersMassQuant v2.0 · 纯本地离线计算",
+    xicModalTitle: "提取自定义 XIC 通道",
+    xicFunc: "目标 Function",
+    xicMz: "目标 m/z",
+    xicTol: "质量容差 (±Da)",
+    xicName: "通道名称 (可选)",
+    phXicName: "如 联苯吡菌胺",
+    btnCancel: "取消",
+    btnAddCh: "添加通道",
+    expModalTitle: "✓ Excel 导出成功",
+    expSavedTo: "文件已保存至：",
+    expDesc: "包含 3 个工作表：峰面积汇总（序列表+面积）、完整积分明细、方法与参数。",
+    btnOpenFolder: "定位文件夹",
+    btnOpenExcel: "立即打开 Excel",
+    msgPickingSpl: "正在选择并解析序列表...",
+    msgCancelSpl: "已取消选择序列表",
+    msgLoadedSpl: "序列表与 RAW 目录自动匹配并完成初始自动积分。",
+    toastImportOk: "导入并自动积分完成",
+    msgPickingRaw: "正在扫描并解析 Waters .raw 目录...",
+    msgCancelRaw: "已取消选择目录",
+    msgLoadedRaw: "RAW 目录解析完成，已自动完成初始积分。",
+    toastRawOk: "RAW 目录加载完成",
+    toastRenamed: "通道名称已更新",
+    toastAutoWin: "已自动推荐最佳 RT 窗口",
+    toastBatchOk: "已完成全部已选通道的批量积分",
+    toastClearManual: "已清除本通道所有手动边界",
+    toastResetOne: "已重置所选针为自动/全局积分",
+    toastSyncAll: "已将当前边界同步为本通道全批固定窗口",
+    toastNeedRaw: "请先加载 RawData 文件夹",
+    toastAddXicOk: "已添加自定义 XIC 通道",
+    msgDrag: (a, b) => `拖拽设定积分边界：${a} – ${b} min（松手立即重算面积）`,
+    msgManualDone: (a, b) => `已手动微调边界：${a} – ${b} min`,
+    msgUpdatedParams: (lbl, sm) => `已更新 ${lbl} 参数（${sm}）并重算全批面积。`,
+    msgExportOk: (p) => `导出成功：${p}`,
+    errPickSpl: "选择序列表失败：",
+    errPickRaw: "选择 RAW 目录失败：",
+    errExport: "导出 Excel 失败：",
+  },
+  en: {
+    brandSub: "MassLynx Batch Peak Integration",
+    splPillTip: "Supports MassLynx .SPL, Excel (.xlsx) & CSV sequence lists",
+    rawPillTip: "Select folder containing Waters .raw directories",
+    splEmpty: "① Sequence List (.SPL / Excel)",
+    rawEmpty: "② RawData Folder",
+    btnPickSpl: "Sequence",
+    btnPickRaw: "RAW Folder",
+    waitImport: "No data loaded",
+    btnExport: "Export Excel",
+    matchPrefix: "Match: ",
+    matchOk: (m, t, extra) => `Matched ${m}/${t}${extra > 0 ? ` · +${extra} unlisted` : ""}`,
+    matchWarn: (m, t, u) => `Matched ${m}/${t} (${u} missing)`,
+    channelsTitle: "Channels",
+    chCount: (c, t) => `(${c}/${t} selected)`,
+    btnAddXic: "+ XIC",
+    btnHighSig: "Auto Select",
+    btnClearCh: "Clear",
+    chEmptyHtml: "Load a sequence list or RAW folder<br/>to inspect MRM / SIR / TIC channels",
+    unnamed: "Unnamed",
+    ticName: "Total Ion Current (TIC)",
+    sigTip: "Batch max peak height",
+    paramsTitle: "Integration Parameters",
+    lblAlias: "Channel Name",
+    phAlias: "Custom name (e.g. Bixafen)",
+    btnRename: "Rename",
+    lblMode: "Mode",
+    modeAuto: "Auto Peak",
+    modeFixed: "Fixed Window",
+    modeManual: "Manual",
+    lblRtWin: "RT Window (min)",
+    btnAutoWin: "Auto",
+    lblSmooth: "Smoothing",
+    smoothOpts: [
+      ["none:0", "None (Raw Signal)"],
+      ["savgol:5", "Savitzky-Golay 5 pts (Light)"],
+      ["savgol:7", "Savitzky-Golay 7 pts (Medium)"],
+      ["savgol:9", "Savitzky-Golay 9 pts (Moderate)"],
+      ["savgol:11", "Savitzky-Golay 11 pts (Strong)"],
+      ["savgol:15", "Savitzky-Golay 15 pts (Heavy)"],
+      ["gaussian:12", "Gaussian Light (σ=1.2)"],
+      ["gaussian:20", "Gaussian Medium (σ=2.0)"],
+      ["gaussian:30", "Gaussian Strong (σ=3.0)"],
+    ],
+    lblUnit: "Area Unit",
+    unitMin: "Int × min",
+    unitSec: "Int × sec",
+    lblBaseline: "Linear Baseline Subtraction",
+    btnClearManual: "Clear Manual",
+    btnBatchIntegrate: "▶ Batch Integrate Selected Channels",
+    plotPreview: "Chromatogram Preview",
+    plotHint: "Drag to set bounds · Wheel to zoom · Double-click full view",
+    lblOverlay: "Overlay",
+    btnFullView: "Full View",
+    btnPeakZoom: "Zoom Peak",
+    btnResetOne: "Reset Sample",
+    btnSyncAll: "Sync Bounds to All",
+    pocRt: "Apex RT",
+    pocHeight: "Height",
+    pocRange: "Window",
+    pocSmooth: "Smoothing",
+    pocAreaMin: "Peak Area (Int×min)",
+    pocAreaSec: "Peak Area (Int×sec)",
+    axisRt: "Retention Time (min)",
+    rawSignal: "Raw Signal",
+    plotEmpty: "Select a sequence list & RawData folder, then click any row to inspect peaks",
+    overlayTitle: (n, lbl, sm) => `Overlay (${n} runs) · ${lbl}${sm ? " · " + sm : ""}`,
+    ttSmooth: "Smooth",
+    ttRaw: "Raw",
+    ttInt: "Int",
+    tableTitle: "Sequence & Peak Areas",
+    tableHint: "(↑ / ↓ to step through runs, Ctrl-click to overlay)",
+    lblUnlisted: "Include unlisted RAWs",
+    phSearch: "Filter sample / RAW...",
+    tableEmpty: "Select a sequence list and RawData folder to begin",
+    colStatus: "Status",
+    colArea: "Area",
+    stMatched: "Matched",
+    stUnmatched: "Missing RAW",
+    stUnlisted: "Unlisted RAW",
+    manualTip: "Manually adjusted peak bounds",
+    footerReady: "Ready: select a MassLynx .SPL sequence list or RawData folder above.",
+    footerMeta: "WatersMassQuant v2.0 · Offline Local Engine",
+    xicModalTitle: "Extract Custom XIC Channel",
+    xicFunc: "Target Function",
+    xicMz: "Target m/z",
+    xicTol: "Mass Tolerance (±Da)",
+    xicName: "Channel Name (optional)",
+    phXicName: "e.g. Bixafen",
+    btnCancel: "Cancel",
+    btnAddCh: "Add Channel",
+    expModalTitle: "✓ Excel Exported",
+    expSavedTo: "Saved workbook to:",
+    expDesc: "Contains 3 sheets: Peak Area Summary, Integration Details, and Method & Parameters.",
+    btnOpenFolder: "Show in Folder",
+    btnOpenExcel: "Open Excel",
+    msgPickingSpl: "Loading sequence list...",
+    msgCancelSpl: "Sequence selection cancelled.",
+    msgLoadedSpl: "Sequence matched with RAW folder and initial integration completed.",
+    toastImportOk: "Sequence matched & integrated",
+    msgPickingRaw: "Scanning Waters .raw directories...",
+    msgCancelRaw: "Folder selection cancelled.",
+    msgLoadedRaw: "RAW folder loaded and initial integration completed.",
+    toastRawOk: "RAW folder loaded",
+    toastRenamed: "Channel renamed",
+    toastAutoWin: "Suggested RT window applied",
+    toastBatchOk: "Batch integration completed",
+    toastClearManual: "Cleared manual bounds for this channel",
+    toastResetOne: "Reset selected run(s) to auto/global bounds",
+    toastSyncAll: "Synced current bounds to all runs (fixed window)",
+    toastNeedRaw: "Please load a RawData folder first",
+    toastAddXicOk: "Custom XIC channel added",
+    msgDrag: (a, b) => `Drag peak bounds: ${a} – ${b} min (release to integrate)`,
+    msgManualDone: (a, b) => `Manual bounds applied: ${a} – ${b} min`,
+    msgUpdatedParams: (lbl, sm) => `Updated ${lbl} (${sm}) and re-integrated batch.`,
+    msgExportOk: (p) => `Exported: ${p}`,
+    errPickSpl: "Failed to open sequence: ",
+    errPickRaw: "Failed to open RAW folder: ",
+    errExport: "Failed to export Excel: ",
+  },
+};
+
+function detectDefaultLang() {
+  try {
+    const saved = localStorage.getItem("wmq_lang");
+    if (saved === "zh" || saved === "en") return saved;
+  } catch (_) {}
+  return (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en";
+}
+
+const S = {
+  lang: detectDefaultLang(),
+  state: null,
+  activeChannelKey: null,
+  selectedRowIndices: [],
+  plotData: null,
+  zoomToPeak: true,
+  customXRange: null,
+  searchText: "",
+  lastExportPath: "",
+  dragging: false,
+  dragStartPx: 0,
+  dragCurrPx: 0,
+  hoverPx: null,
+  plotRect: null,
+};
+
+const PALETTE = ["#0284c7","#059669","#d97706","#7c3aed","#dc2626","#0891b2","#4f46e5","#be123c","#65a30d","#ea580c"];
+const $ = (id) => document.getElementById(id);
+const T = () => I18N[S.lang] || I18N.zh;
+
+function showToast(msg, type = "") {
+  const el = $("toast");
+  el.textContent = msg;
+  el.className = "toast show " + type;
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => el.classList.remove("show"), 3200);
+}
+function setFooter(msg) { $("footerStatus").textContent = msg; }
+function api() { return window.pywebview && window.pywebview.api; }
+function shortName(p) {
+  if (!p) return "";
+  const parts = p.replace(/\\/g, "/").split("/");
+  return parts[parts.length - 1] || p;
+}
+function formatNum(v, dec = 3) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return "";
+  return Number(v).toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+function escHtml(s) {
+  return String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function applyLanguageUI() {
+  const dict = T();
+  document.documentElement.lang = S.lang === "en" ? "en" : "zh-CN";
+  document.querySelectorAll("#langSwitch .lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === S.lang));
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.dataset.i18n;
+    if (typeof dict[k] === "string") el.textContent = dict[k];
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const k = el.dataset.i18nPlaceholder;
+    if (typeof dict[k] === "string") el.placeholder = dict[k];
+  });
+  document.querySelectorAll("[data-i18n-title]").forEach(el => {
+    const k = el.dataset.i18nTitle;
+    if (typeof dict[k] === "string") el.title = dict[k];
+  });
+
+  // Rebuild smoothing dropdown options preserving current selection
+  const sel = $("selSmooth");
+  const prevSm = sel.value || "none:0";
+  sel.innerHTML = dict.smoothOpts.map(([val, lbl]) => `<option value="${val}">${escHtml(lbl)}</option>`).join("");
+  if ([...sel.options].some(o => o.value === prevSm)) sel.value = prevSm;
+
+  $("btnToggleZoom").textContent = S.zoomToPeak ? dict.btnFullView : dict.btnPeakZoom;
+
+  if (S.state) {
+    applyState(S.state, true);
+  } else {
+    renderChannels();
+    renderTable();
+    setFooter(dict.footerReady);
+  }
+  drawCanvas();
+}
+
+async function switchLanguage(lang) {
+  if (lang !== "zh" && lang !== "en") return;
+  S.lang = lang;
+  try { localStorage.setItem("wmq_lang", lang); } catch (_) {}
+  if (api()) {
+    const resp = await api().set_language(lang);
+    if (resp && resp.ok && resp.state) S.state = resp.state;
+  }
+  applyLanguageUI();
+  await refreshPlot();
+}
+
+function applyState(st, keepActive = true) {
+  S.state = st;
+  const dict = T();
+
+  const splEl = $("splPathText");
+  if (st.spl_path) {
+    splEl.textContent = shortName(st.spl_path);
+    splEl.title = st.spl_path;
+    splEl.classList.remove("empty");
+  } else {
+    splEl.textContent = dict.splEmpty;
+    splEl.classList.add("empty");
+  }
+
+  const rawEl = $("rawPathText");
+  if (st.raw_root) {
+    rawEl.textContent = shortName(st.raw_root);
+    rawEl.title = st.raw_root;
+    rawEl.classList.remove("empty");
+  } else {
+    rawEl.textContent = dict.rawEmpty;
+    rawEl.classList.add("empty");
+  }
+
+  const selCol = $("selMatchCol");
+  if (st.seq_columns && st.seq_columns.length > 0 && st.spl_path) {
+    selCol.style.display = "inline-block";
+    selCol.innerHTML = st.seq_columns.map(c => `<option value="${escHtml(c)}" ${c === st.match_col ? "selected" : ""}>${escHtml(dict.matchPrefix + c)}</option>`).join("");
+  } else {
+    selCol.style.display = "none";
+  }
+
+  const ms = st.match_stats || {};
+  $("wrapUnlisted").style.display = (ms.unlisted_raws > 0 || st.include_unlisted) ? "inline-flex" : "none";
+  $("chkUnlisted").checked = !!st.include_unlisted;
+
+  const badge = $("matchBadge");
+  const bTxt = $("matchBadgeText");
+  if (!st.rows || st.rows.length === 0) {
+    badge.className = "match-badge";
+    bTxt.textContent = dict.waitImport;
+  } else if (ms.unmatched > 0) {
+    badge.className = "match-badge warn";
+    bTxt.textContent = dict.matchWarn(ms.matched, ms.seq_total, ms.unmatched);
+  } else {
+    badge.className = "match-badge ok";
+    bTxt.textContent = dict.matchOk(ms.matched, ms.seq_total, ms.unlisted_raws || 0);
+  }
+
+  if (st.active_channel_key && st.channels.some(c => c.key === st.active_channel_key)) {
+    S.activeChannelKey = st.active_channel_key;
+  } else if (!keepActive || !S.activeChannelKey || !st.channels.some(c => c.key === S.activeChannelKey)) {
+    const firstChk = st.channels.find(c => c.checked);
+    S.activeChannelKey = firstChk ? firstChk.key : (st.channels[0] ? st.channels[0].key : null);
+  }
+
+  if (st.best_row_index !== null && st.best_row_index !== undefined) {
+    S.selectedRowIndices = [st.best_row_index];
+  } else {
+    const validIds = new Set((st.rows || []).map(r => r.row_index));
+    S.selectedRowIndices = S.selectedRowIndices.filter(i => validIds.has(i));
+    if (S.selectedRowIndices.length === 0 && st.rows && st.rows.length > 0) {
+      const firstM = st.rows.find(r => r.has_raw) || st.rows[0];
+      S.selectedRowIndices = [firstM.row_index];
+    }
+  }
+
+  renderChannels();
+  syncParamsUI();
+  renderTable();
+}
+
+function renderChannels() {
+  const dict = T();
+  const list = $("chList");
+  const chs = S.state ? S.state.channels : [];
+  const checkedCnt = chs.filter(c => c.checked).length;
+  $("chCountBadge").textContent = chs.length ? dict.chCount(checkedCnt, chs.length) : "";
+
+  if (!chs.length) {
+    list.innerHTML = `<div style="padding:28px 12px;text-align:center;color:var(--text-muted);font-size:12px;">${dict.chEmptyHtml}</div>`;
+    return;
+  }
+
+  const nonTicMax = Math.max(1, ...chs.filter(c => c.kind !== "TIC").map(c => c.max_intensity));
+  list.innerHTML = chs.map(ch => {
+    const isAct = ch.key === S.activeChannelKey;
+    let polCls = "pol-tic", polTxt = `F${ch.func_index}`;
+    if (ch.kind === "XIC") { polCls = "pol-xic"; polTxt = "XIC"; }
+    else if (ch.kind === "TIC") { polCls = "pol-tic"; polTxt = `F${ch.func_index} TIC`; }
+    else if (ch.polarity === "ES+") { polCls = "pol-pos"; polTxt = `F${ch.func_index} ES+`; }
+    else if (ch.polarity === "ES-") { polCls = "pol-neg"; polTxt = `F${ch.func_index} ES-`; }
+
+    let titleTxt = ch.label;
+    if (ch.kind === "MRM") titleTxt = `${ch.parent_mz.toFixed(2)} → ${ch.daughter_mz.toFixed(2)}`;
+    else if (ch.kind === "SIR") titleTxt = `SIR ${ch.parent_mz.toFixed(2)}`;
+    else if (ch.kind === "TIC") titleTxt = dict.ticName;
+    else if (ch.kind === "XIC") titleTxt = `${ch.parent_mz.toFixed(2)} ± ${ch.mz_tol} Da`;
+
+    const pct = ch.kind === "TIC" ? 100 : Math.min(100, Math.max(2, (ch.max_intensity / nonTicMax) * 100));
+    const sigStr = ch.max_intensity >= 1000 ? Math.round(ch.max_intensity).toLocaleString("en-US") : ch.max_intensity.toFixed(0);
+    const highCls = pct >= 20 && ch.kind !== "TIC" ? "high" : "";
+
+    return `
+      <div class="ch-item ${isAct ? "active" : ""}" data-key="${escHtml(ch.key)}">
+        <input type="checkbox" class="ch-chk" data-chk-key="${escHtml(ch.key)}" ${ch.checked ? "checked" : ""} />
+        <div class="ch-main">
+          <div class="ch-top">
+            <span class="pol-tag ${polCls}">${escHtml(polTxt)}</span>
+            <span class="ch-mz" title="${escHtml(ch.label)}">${escHtml(titleTxt)}</span>
+          </div>
+          <div class="ch-sub">
+            ${ch.compound_name ? `<span class="cmp-pill" title="${escHtml(ch.compound_name)}">${escHtml(ch.compound_name)}</span>` : `<span style="color:var(--text-muted)">${escHtml(dict.unnamed)}</span>`}
+            <span>${ch.params.rt_start.toFixed(2)}–${ch.params.rt_end.toFixed(2)}m</span>
+          </div>
+        </div>
+        <div class="ch-sig" title="${escHtml(dict.sigTip)}">
+          <span class="ch-sig-num">${sigStr}</span>
+          <div class="ch-sig-bar-bg"><div class="ch-sig-bar ${highCls}" style="width:${pct.toFixed(1)}%"></div></div>
+        </div>
+      </div>`;
+  }).join("");
+
+  list.querySelectorAll(".ch-item").forEach(el => {
+    el.addEventListener("click", (e) => {
+      if (e.target.classList.contains("ch-chk")) return;
+      S.activeChannelKey = el.dataset.key;
+      S.customXRange = null;
+      renderChannels();
+      syncParamsUI();
+      refreshPlot();
+    });
+    el.addEventListener("dblclick", async (e) => {
+      if (e.target.classList.contains("ch-chk")) return;
+      const key = el.dataset.key;
+      const ch = S.state.channels.find(c => c.key === key);
+      if (ch) await onToggleChannel(key, !ch.checked);
+    });
+  });
+
+  list.querySelectorAll(".ch-chk").forEach(cb => {
+    cb.addEventListener("change", async (e) => {
+      e.stopPropagation();
+      await onToggleChannel(cb.dataset.chkKey, cb.checked);
+    });
+  });
+}
+
+function getActiveChannel() {
+  if (!S.state || !S.activeChannelKey) return null;
+  return S.state.channels.find(c => c.key === S.activeChannelKey) || null;
+}
+
+function syncParamsUI() {
+  const ch = getActiveChannel();
+  if (!ch) {
+    $("curChKeyTag").textContent = "--";
+    $("inpAlias").value = "";
+    return;
+  }
+  const p = ch.params;
+  $("curChKeyTag").textContent = ch.key;
+  $("inpAlias").value = ch.compound_name || "";
+  $("inpRtStart").value = p.rt_start.toFixed(3);
+  $("inpRtEnd").value = p.rt_end.toFixed(3);
+  $("chkBaseline").checked = !!p.subtract_baseline;
+
+  document.querySelectorAll("#segMode .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.mode === p.mode));
+  document.querySelectorAll("#segUnit .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.unit === p.area_unit));
+
+  const smVal = `${p.smooth_method}:${p.smooth_window}`;
+  const sel = $("selSmooth");
+  if ([...sel.options].some(o => o.value === smVal)) sel.value = smVal;
+  else sel.value = "none:0";
+}
+
+function shortColTitle(ch) {
+  if (ch.kind === "MRM") {
+    const b = `${ch.parent_mz.toFixed(2)}→${ch.daughter_mz.toFixed(2)}`;
+    return ch.compound_name ? `${ch.compound_name}(${b})` : b;
+  }
+  if (ch.kind === "SIR") return ch.compound_name ? `${ch.compound_name}(${ch.parent_mz.toFixed(2)})` : `SIR ${ch.parent_mz.toFixed(2)}`;
+  if (ch.kind === "XIC") return ch.compound_name ? `${ch.compound_name}(${ch.parent_mz.toFixed(2)})` : `XIC ${ch.parent_mz.toFixed(2)}`;
+  if (ch.kind === "TIC") return ch.compound_name ? `${ch.compound_name}(TIC)` : `F${ch.func_index} TIC`;
+  return ch.compound_name || ch.label;
+}
+
+function renderTable() {
+  const dict = T();
+  const thead = $("seqThead");
+  const tbody = $("seqTbody");
+  if (!S.state || !S.state.rows || S.state.rows.length === 0) {
+    thead.innerHTML = "";
+    tbody.innerHTML = `<tr><td style="padding:36px;text-align:center;color:var(--text-muted);">${escHtml(dict.tableEmpty)}</td></tr>`;
+    return;
+  }
+
+  const seqCols = S.state.seq_columns;
+  const checkedChs = S.state.channels.filter(c => c.checked);
+  const q = S.searchText.trim().toLowerCase();
+
+  let thHtml = "<tr>";
+  for (const c of seqCols) {
+    const isNum = ["Index", "序号", "INJ_VOL"].includes(c);
+    thHtml += `<th class="${isNum ? "num" : ""}">${escHtml(c)}</th>`;
+  }
+  thHtml += `<th>${escHtml(dict.colStatus)}</th>`;
+  for (const ch of checkedChs) {
+    const title = shortColTitle(ch);
+    thHtml += `<th class="num area-col">${escHtml(title)} ${escHtml(dict.colArea)}</th><th class="num">RT</th>`;
+  }
+  thHtml += "</tr>";
+  thead.innerHTML = thHtml;
+
+  const selSet = new Set(S.selectedRowIndices);
+  const rows = S.state.rows.filter(r => {
+    if (!q) return true;
+    const blob = (r.sample_label + " " + r.raw_name + " " + Object.values(r.fields).join(" ")).toLowerCase();
+    return blob.includes(q);
+  });
+
+  tbody.innerHTML = rows.map(r => {
+    const sc = r.status_code || (r.match_status === "已匹配" ? "matched" : (r.match_status === "未找到RAW" ? "unmatched" : "unlisted"));
+    const cls = [
+      selSet.has(r.row_index) ? "selected" : "",
+      sc === "unmatched" ? "unmatched" : (sc === "unlisted" ? "unlisted" : ""),
+    ].filter(Boolean).join(" ");
+
+    let tds = "";
+    for (const c of seqCols) {
+      const isNum = ["Index", "序号", "INJ_VOL"].includes(c);
+      tds += `<td class="${isNum ? "num" : ""}">${escHtml(r.fields[c])}</td>`;
+    }
+    const stCls = sc === "matched" ? "st-ok" : (sc === "unmatched" ? "st-miss" : "st-extra");
+    const stTxt = sc === "matched" ? dict.stMatched : (sc === "unmatched" ? dict.stUnmatched : dict.stUnlisted);
+    tds += `<td><span class="status-tag ${stCls}">${escHtml(stTxt)}</span></td>`;
+
+    for (const ch of checkedChs) {
+      const res = r.results ? r.results[ch.key] : null;
+      if (!r.has_raw || !res) {
+        tds += `<td class="num" style="color:var(--text-muted)">-</td><td class="num" style="color:var(--text-muted)">-</td>`;
+      } else if (!res.found) {
+        tds += `<td class="num">0.000</td><td class="num" style="color:var(--text-muted)">-</td>`;
+      } else {
+        const dot = res.is_manual ? `<span class="manual-dot" title="${escHtml(dict.manualTip)}"></span>` : "";
+        tds += `<td class="num" style="font-weight:600;">${dot}${formatNum(res.area, 3)}</td><td class="num" style="color:var(--text-2);">${res.apex_rt.toFixed(3)}</td>`;
+      }
+    }
+    return `<tr class="${cls}" data-row-idx="${r.row_index}">${tds}</tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("tr[data-row-idx]").forEach(tr => {
+    tr.addEventListener("click", (e) => {
+      const idx = Number(tr.dataset.rowIdx);
+      if (e.ctrlKey || e.metaKey) {
+        if (S.selectedRowIndices.includes(idx)) {
+          if (S.selectedRowIndices.length > 1) S.selectedRowIndices = S.selectedRowIndices.filter(x => x !== idx);
+        } else {
+          S.selectedRowIndices.push(idx);
+        }
+      } else if (e.shiftKey && S.selectedRowIndices.length > 0) {
+        const visibleIds = rows.map(x => x.row_index);
+        const anchor = S.selectedRowIndices[0];
+        const a = visibleIds.indexOf(anchor), b = visibleIds.indexOf(idx);
+        if (a >= 0 && b >= 0) {
+          const [lo, hi] = a < b ? [a, b] : [b, a];
+          S.selectedRowIndices = visibleIds.slice(lo, hi + 1);
+        } else {
+          S.selectedRowIndices = [idx];
+        }
+      } else {
+        S.selectedRowIndices = [idx];
+      }
+      renderTable();
+      refreshPlot();
+    });
+  });
+}
+
+/* ======================== CHROMATOGRAM CANVAS ENGINE ======================== */
+
+async function refreshPlot() {
+  if (!api() || !S.activeChannelKey || S.selectedRowIndices.length === 0) {
+    S.plotData = null;
+    drawCanvas();
+    return;
+  }
+  const overlay = $("chkOverlay").checked;
+  const resp = await api().get_chromatogram_data(S.selectedRowIndices, S.activeChannelKey, overlay);
+  if (!resp || !resp.ok) {
+    S.plotData = null;
+    drawCanvas();
+    return;
+  }
+  S.plotData = resp;
+  drawCanvas();
+}
+
+function niceTicks(minV, maxV, count = 6) {
+  const range = maxV - minV;
+  if (!(range > 0)) return [minV];
+  const rough = range / count;
+  const pow10 = Math.pow(10, Math.floor(Math.log10(rough)));
+  const norm = rough / pow10;
+  let step = pow10;
+  if (norm >= 5) step = 5 * pow10;
+  else if (norm >= 2) step = 2 * pow10;
+  const start = Math.ceil(minV / step) * step;
+  const ticks = [];
+  for (let v = start; v <= maxV + step * 1e-6; v += step) {
+    ticks.push(Number(v.toFixed(10)));
+    if (ticks.length > 30) break;
+  }
+  return ticks;
+}
+
+function drawCanvas() {
+  const dict = T();
+  const wrap = $("canvasWrap");
+  const canvas = $("chromCanvas");
+  const dpr = window.devicePixelRatio || 1;
+  const W = Math.max(wrap.clientWidth, 100);
+  const H = Math.max(wrap.clientHeight, 100);
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  const card = $("plotOverlayCard");
+  const d = S.plotData;
+  if (!d || d.empty) {
+    card.style.display = "none";
+    S.plotRect = null;
+    $("plotTitle").textContent = dict.plotPreview;
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "500 13px 'Segoe UI','Microsoft YaHei',sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(d && d.message ? d.message : dict.plotEmpty, W / 2, H / 2);
+    return;
+  }
+
+  const padL = 68, padR = 22, padT = 18, padB = 38;
+  const pw = Math.max(W - padL - padR, 40);
+  const ph = Math.max(H - padT - padB, 40);
+
+  let fullMin = Infinity, fullMax = -Infinity;
+  if (d.overlay) {
+    for (const tr of d.traces) {
+      if (tr.t.length) {
+        fullMin = Math.min(fullMin, tr.t[0]);
+        fullMax = Math.max(fullMax, tr.t[tr.t.length - 1]);
+      }
+    }
+  } else {
+    fullMin = d.t[0];
+    fullMax = d.t[d.t.length - 1];
+  }
+  if (!Number.isFinite(fullMin)) return;
+
+  let xMin = fullMin, xMax = fullMax;
+  if (S.customXRange) {
+    xMin = Math.max(fullMin, S.customXRange[0]);
+    xMax = Math.min(fullMax, S.customXRange[1]);
+  } else if (S.zoomToPeak) {
+    const p = d.params;
+    const loRef = (!d.overlay && d.result && d.result.found) ? d.result.start_rt : p.rt_start;
+    const hiRef = (!d.overlay && d.result && d.result.found) ? d.result.end_rt : p.rt_end;
+    const span = Math.max(hiRef - loRef, 0.22);
+    xMin = Math.max(fullMin, loRef - span * 1.45);
+    xMax = Math.min(fullMax, hiRef + span * 1.45);
+  }
+  if (xMax <= xMin + 0.005) { xMin = fullMin; xMax = fullMax; }
+
+  let yMax = 10;
+  if (d.overlay) {
+    for (const tr of d.traces) {
+      for (let i = 0; i < tr.t.length; i++) {
+        if (tr.t[i] >= xMin && tr.t[i] <= xMax && tr.y[i] > yMax) yMax = tr.y[i];
+      }
+    }
+  } else {
+    for (let i = 0; i < d.t.length; i++) {
+      if (d.t[i] >= xMin && d.t[i] <= xMax) {
+        if (d.y_raw[i] > yMax) yMax = d.y_raw[i];
+        if (d.y_smooth[i] > yMax) yMax = d.y_smooth[i];
+      }
+    }
+  }
+  const yMin = -yMax * 0.035;
+  const yTop = yMax * 1.16;
+
+  S.plotRect = { x: padL, y: padT, w: pw, h: ph, xMin, xMax, yMin, yMax: yTop, fullMin, fullMax };
+  const tx = (rt) => padL + ((rt - xMin) / (xMax - xMin)) * pw;
+  const ty = (val) => padT + ph - ((val - yMin) / (yTop - yMin)) * ph;
+
+  ctx.strokeStyle = "#f1f5f9"; ctx.lineWidth = 1;
+  const yTicks = niceTicks(0, yTop, 5);
+  const xTicks = niceTicks(xMin, xMax, 7);
+
+  ctx.font = "500 11px 'Cascadia Code','Consolas',monospace";
+  ctx.fillStyle = "#64748b";
+  for (const yv of yTicks) {
+    const py = ty(yv);
+    if (py < padT || py > padT + ph) continue;
+    ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(padL + pw, py); ctx.stroke();
+    ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    const lbl = yv >= 100000 ? (yv / 1000).toFixed(0) + "k" : Math.round(yv).toLocaleString("en-US");
+    ctx.fillText(lbl, padL - 8, py);
+  }
+  for (const xv of xTicks) {
+    const px = tx(xv);
+    if (px < padL || px > padL + pw) continue;
+    ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, padT + ph); ctx.stroke();
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(xv.toFixed(2), px, padT + ph + 7);
+  }
+
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + ph); ctx.lineTo(padL + pw, padT + ph); ctx.stroke();
+
+  ctx.fillStyle = "#64748b";
+  ctx.font = "600 11px 'Segoe UI','Microsoft YaHei',sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+  ctx.fillText(dict.axisRt, padL + pw / 2, H - 4);
+
+  ctx.save();
+  ctx.beginPath(); ctx.rect(padL, padT, pw, ph); ctx.clip();
+
+  if (d.overlay) {
+    card.style.display = "none";
+    $("plotTitle").textContent = dict.overlayTitle(d.traces.length, d.channel.label, d.smoothed ? d.params.smooth_label : "");
+    const wx0 = tx(d.params.rt_start), wx1 = tx(d.params.rt_end);
+    ctx.fillStyle = "rgba(2, 132, 199, 0.07)";
+    ctx.fillRect(wx0, padT, wx1 - wx0, ph);
+
+    d.traces.forEach((tr, idx) => {
+      ctx.strokeStyle = PALETTE[idx % PALETTE.length];
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      for (let i = 0; i < tr.t.length; i++) {
+        const px = tx(tr.t[i]), py = ty(tr.y[i]);
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+    const lx = padL + pw - 165, ly = padT + 10;
+    const lh = 16 * Math.min(d.traces.length, 8) + 12;
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.beginPath(); ctx.roundRect(lx, ly, 155, lh, 7); ctx.fill(); ctx.stroke();
+    d.traces.slice(0, 8).forEach((tr, idx) => {
+      const yy = ly + 13 + idx * 16;
+      ctx.fillStyle = PALETTE[idx % PALETTE.length];
+      ctx.fillRect(lx + 10, yy - 3, 12, 3);
+      ctx.fillStyle = "#334155";
+      ctx.font = "500 11px 'Segoe UI','Microsoft YaHei',sans-serif";
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      ctx.fillText(tr.sample_label.slice(0, 16), lx + 28, yy);
+    });
+    return;
+  }
+
+  const p = d.params;
+  const res = d.result;
+  $("plotTitle").textContent = `${d.sample_label} (${d.raw_name}) · ${d.channel.label}`;
+
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(tx(p.rt_start), padT); ctx.lineTo(tx(p.rt_start), padT + ph);
+  ctx.moveTo(tx(p.rt_end), padT); ctx.lineTo(tx(p.rt_end), padT + ph);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const yActive = d.smoothed ? d.y_smooth : d.y_raw;
+  if (res && res.found && res.n_points >= 2) {
+    const idxs = [];
+    for (let i = 0; i < d.t.length; i++) {
+      if (d.t[i] >= res.start_rt - 1e-6 && d.t[i] <= res.end_rt + 1e-6) idxs.push(i);
+    }
+    if (idxs.length >= 2) {
+      const t0 = d.t[idxs[0]], t1 = d.t[idxs[idxs.length - 1]];
+      const dtTot = Math.max(t1 - t0, 1e-9);
+      const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
+      grad.addColorStop(0, "rgba(16, 185, 129, 0.38)");
+      grad.addColorStop(1, "rgba(16, 185, 129, 0.08)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      for (let k = 0; k < idxs.length; k++) {
+        const i = idxs[k];
+        const bl = p.subtract_baseline
+          ? res.baseline_start + (res.baseline_end - res.baseline_start) * ((d.t[i] - t0) / dtTot)
+          : 0;
+        const yv = Math.max(yActive[i], bl);
+        const px = tx(d.t[i]), py = ty(yv);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      for (let k = idxs.length - 1; k >= 0; k--) {
+        const i = idxs[k];
+        const bl = p.subtract_baseline
+          ? res.baseline_start + (res.baseline_end - res.baseline_start) * ((d.t[i] - t0) / dtTot)
+          : 0;
+        ctx.lineTo(tx(d.t[i]), ty(bl));
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      const b0 = p.subtract_baseline ? res.baseline_start : 0;
+      const b1 = p.subtract_baseline ? res.baseline_end : 0;
+      ctx.strokeStyle = "#ef4444"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(tx(t0), ty(b0)); ctx.lineTo(tx(t1), ty(b1)); ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (!p.subtract_baseline) {
+        ctx.strokeStyle = "rgba(239,68,68,0.45)"; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(tx(t0), ty(0)); ctx.lineTo(tx(t0), ty(yActive[idxs[0]]));
+        ctx.moveTo(tx(t1), ty(0)); ctx.lineTo(tx(t1), ty(yActive[idxs[idxs.length - 1]]));
+        ctx.stroke();
+      }
+    }
+  }
+
+  if (d.smoothed) {
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.85)";
+    ctx.lineWidth = 1.25;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    for (let i = 0; i < d.t.length; i++) {
+      const px = tx(d.t[i]), py = ty(d.y_raw[i]);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.strokeStyle = d.smoothed ? "#0284c7" : "#1d4ed8";
+  ctx.lineWidth = d.smoothed ? 2.2 : 1.7;
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (let i = 0; i < d.t.length; i++) {
+    const px = tx(d.t[i]), py = ty(yActive[i]);
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.stroke();
+
+  if (res && res.found) {
+    const iStart = findNearestIdx(d.t, res.start_rt);
+    const iEnd = findNearestIdx(d.t, res.end_rt);
+    const iApex = findNearestIdx(d.t, res.apex_rt);
+    for (const idx of [iStart, iEnd]) {
+      const px = tx(d.t[idx]), py = ty(yActive[idx]);
+      ctx.fillStyle = "#ef4444"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(px, py, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    const ax = tx(d.t[iApex]), ay = ty(yActive[iApex]);
+    ctx.fillStyle = "#dc2626";
+    ctx.beginPath(); ctx.moveTo(ax, ay - 4); ctx.lineTo(ax - 5, ay - 12); ctx.lineTo(ax + 5, ay - 12); ctx.closePath(); ctx.fill();
+  }
+
+  if (S.dragging) {
+    const x0 = Math.min(S.dragStartPx, S.dragCurrPx);
+    const x1 = Math.max(S.dragStartPx, S.dragCurrPx);
+    ctx.fillStyle = "rgba(245, 158, 11, 0.24)";
+    ctx.fillRect(x0, padT, x1 - x0, ph);
+    ctx.strokeStyle = "#d97706"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x0, padT); ctx.lineTo(x0, padT + ph); ctx.moveTo(x1, padT); ctx.lineTo(x1, padT + ph); ctx.stroke();
+  }
+
+  if (!S.dragging && S.hoverPx !== null && S.hoverPx >= padL && S.hoverPx <= padL + pw) {
+    const rt = xMin + ((S.hoverPx - padL) / pw) * (xMax - xMin);
+    const ni = findNearestIdx(d.t, rt);
+    const hx = tx(d.t[ni]), hy = ty(yActive[ni]);
+    ctx.strokeStyle = "rgba(100, 116, 139, 0.45)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, padT + ph); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#0284c7"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hx, hy, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  ctx.restore();
+
+  if (d.smoothed) {
+    const lx = padL + 10, ly = padT + 8;
+    ctx.font = "600 11px 'Segoe UI','Microsoft YaHei',sans-serif";
+    const wSm = ctx.measureText(p.smooth_label).width;
+    const wRaw = ctx.measureText(dict.rawSignal).width;
+    const boxW = Math.ceil(36 + wSm + 36 + wRaw + 14);
+    ctx.fillStyle = "rgba(255,255,255,0.92)";
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.beginPath(); ctx.roundRect(lx, ly, boxW, 26, 6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#0284c7"; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(lx + 10, ly + 13); ctx.lineTo(lx + 26, ly + 13); ctx.stroke();
+    ctx.fillStyle = "#0f172a"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(p.smooth_label, lx + 31, ly + 13);
+    const rx = lx + 36 + wSm + 12;
+    ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 1.4; ctx.setLineDash([3, 2]);
+    ctx.beginPath(); ctx.moveTo(rx, ly + 13); ctx.lineTo(rx + 16, ly + 13); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#64748b"; ctx.font = "500 11px 'Segoe UI','Microsoft YaHei',sans-serif";
+    ctx.fillText(dict.rawSignal, rx + 21, ly + 13);
+  }
+
+  if (res && res.found) {
+    card.style.display = "block";
+    $("pocUnitLbl").textContent = p.area_unit === "min" ? dict.pocAreaMin : dict.pocAreaSec;
+    $("pocAreaVal").textContent = formatNum(res.area, 3);
+    $("pocRtVal").textContent = `${res.apex_rt.toFixed(3)} min`;
+    $("pocHeightVal").textContent = Math.round(res.height).toLocaleString("en-US");
+    $("pocRangeVal").textContent = `${res.start_rt.toFixed(3)} – ${res.end_rt.toFixed(3)} m`;
+    $("pocSmoothVal").textContent = p.smooth_label;
+    const pill = $("pocModePill");
+    if (res.is_manual) { pill.className = "mode-pill mode-manual"; pill.textContent = dict.modeManual; }
+    else if (p.mode === "fixed_window") { pill.className = "mode-pill mode-fixed"; pill.textContent = dict.modeFixed; }
+    else { pill.className = "mode-pill mode-auto"; pill.textContent = dict.modeAuto; }
+  } else {
+    card.style.display = "none";
+  }
+}
+
+function findNearestIdx(arr, val) {
+  let lo = 0, hi = arr.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid] < val) lo = mid + 1; else hi = mid;
+  }
+  if (lo > 0 && Math.abs(arr[lo - 1] - val) < Math.abs(arr[lo] - val)) return lo - 1;
+  return lo;
+}
+
+/* ======================== USER ACTIONS & EVENTS ======================== */
+
+async function onToggleChannel(key, checked) {
+  const resp = await api().toggle_channel(key, checked);
+  if (resp && resp.ok) { applyState(resp.state); refreshPlot(); }
+}
+
+async function pushParamsUpdate() {
+  const ch = getActiveChannel();
+  if (!ch) return;
+  const rtS = parseFloat($("inpRtStart").value);
+  const rtE = parseFloat($("inpRtEnd").value);
+  if (Number.isNaN(rtS) || Number.isNaN(rtE)) return;
+  const [smMethod, smWinStr] = $("selSmooth").value.split(":");
+  const modeBtn = document.querySelector("#segMode .seg-btn.active");
+  const unitBtn = document.querySelector("#segUnit .seg-btn.active");
+  const payload = {
+    mode: modeBtn ? modeBtn.dataset.mode : "auto_peak",
+    rt_start: rtS,
+    rt_end: rtE,
+    smooth_method: smMethod,
+    smooth_window: parseInt(smWinStr, 10) || 0,
+    subtract_baseline: $("chkBaseline").checked,
+    area_unit: unitBtn ? unitBtn.dataset.unit : "min",
+  };
+  const resp = await api().update_channel_params(ch.key, payload);
+  if (resp && resp.ok) {
+    applyState(resp.state);
+    await refreshPlot();
+    const smText = $("selSmooth").selectedOptions[0] ? $("selSmooth").selectedOptions[0].textContent : "";
+    setFooter(T().msgUpdatedParams(ch.label, smText));
+  }
+}
+
+function bindEvents() {
+  document.querySelectorAll("#langSwitch .lang-btn").forEach(btn => {
+    btn.addEventListener("click", () => switchLanguage(btn.dataset.lang));
+  });
+
+  $("btnPickSpl").addEventListener("click", async () => {
+    try {
+      setFooter(T().msgPickingSpl);
+      const resp = await api().pick_sequence_file();
+      if (!resp || resp.cancelled) { setFooter(T().msgCancelSpl); return; }
+      if (!resp.ok) { showToast(resp.error, "err"); setFooter(resp.error); return; }
+      S.customXRange = null;
+      applyState(resp.state, false);
+      await refreshPlot();
+      setFooter(T().msgLoadedSpl);
+      showToast(T().toastImportOk, "ok");
+    } catch (err) {
+      const msg = T().errPickSpl + (err && err.message ? err.message : String(err));
+      showToast(msg, "err"); setFooter(msg);
+    }
+  });
+
+  $("btnPickRaw").addEventListener("click", async () => {
+    try {
+      setFooter(T().msgPickingRaw);
+      const resp = await api().pick_raw_folder();
+      if (!resp || resp.cancelled) { setFooter(T().msgCancelRaw); return; }
+      if (!resp.ok) { showToast(resp.error, "err"); setFooter(resp.error); return; }
+      S.customXRange = null;
+      applyState(resp.state, false);
+      await refreshPlot();
+      setFooter(T().msgLoadedRaw);
+      showToast(T().toastRawOk, "ok");
+    } catch (err) {
+      const msg = T().errPickRaw + (err && err.message ? err.message : String(err));
+      showToast(msg, "err"); setFooter(msg);
+    }
+  });
+
+  $("selMatchCol").addEventListener("change", async () => {
+    const resp = await api().rematch($("selMatchCol").value, $("chkUnlisted").checked);
+    if (resp && resp.ok) { applyState(resp.state); await refreshPlot(); }
+  });
+
+  $("chkUnlisted").addEventListener("change", async () => {
+    const resp = await api().rematch($("selMatchCol").value || "", $("chkUnlisted").checked);
+    if (resp && resp.ok) { applyState(resp.state); await refreshPlot(); }
+  });
+
+  $("btnHighSig").addEventListener("click", async () => {
+    const resp = await api().check_high_signal_channels();
+    if (resp && resp.ok) { applyState(resp.state); await refreshPlot(); }
+  });
+
+  $("btnClearCh").addEventListener("click", async () => {
+    const resp = await api().uncheck_all_channels();
+    if (resp && resp.ok) applyState(resp.state);
+  });
+
+  const doRename = async () => {
+    const ch = getActiveChannel();
+    if (!ch) return;
+    const resp = await api().rename_channel(ch.key, $("inpAlias").value);
+    if (resp && resp.ok) { applyState(resp.state); await refreshPlot(); showToast(T().toastRenamed, "ok"); }
+  };
+  $("btnApplyAlias").addEventListener("click", doRename);
+  $("inpAlias").addEventListener("keydown", (e) => { if (e.key === "Enter") doRename(); });
+
+  document.querySelectorAll("#segMode .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#segMode .seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      pushParamsUpdate();
+    });
+  });
+  document.querySelectorAll("#segUnit .seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#segUnit .seg-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      pushParamsUpdate();
+    });
+  });
+
+  $("selSmooth").addEventListener("change", pushParamsUpdate);
+  $("chkBaseline").addEventListener("change", pushParamsUpdate);
+  $("inpRtStart").addEventListener("change", pushParamsUpdate);
+  $("inpRtEnd").addEventListener("change", pushParamsUpdate);
+
+  $("btnAutoWin").addEventListener("click", async () => {
+    const ch = getActiveChannel();
+    if (!ch) return;
+    const resp = await api().auto_suggest_window(ch.key);
+    if (resp && resp.ok) { S.customXRange = null; applyState(resp.state); await refreshPlot(); showToast(T().toastAutoWin, "ok"); }
+  });
+
+  $("btnBatchIntegrate").addEventListener("click", async () => {
+    const resp = await api().batch_integrate_all();
+    if (!resp.ok) { showToast(resp.error, "err"); return; }
+    applyState(resp.state); await refreshPlot(); showToast(T().toastBatchOk, "ok");
+  });
+
+  $("btnClearManual").addEventListener("click", async () => {
+    const ch = getActiveChannel();
+    if (!ch) return;
+    const resp = await api().clear_all_manual_bounds(ch.key);
+    if (resp && resp.ok) { applyState(resp.state); await refreshPlot(); showToast(T().toastClearManual); }
+  });
+
+  $("chkOverlay").addEventListener("change", refreshPlot);
+  $("btnToggleZoom").addEventListener("click", () => {
+    S.customXRange = null;
+    S.zoomToPeak = !S.zoomToPeak;
+    $("btnToggleZoom").textContent = S.zoomToPeak ? T().btnFullView : T().btnPeakZoom;
+    drawCanvas();
+  });
+
+  $("btnResetOne").addEventListener("click", async () => {
+    if (!S.activeChannelKey || !S.selectedRowIndices.length) return;
+    const resp = await api().reset_manual_bounds(S.selectedRowIndices, S.activeChannelKey);
+    if (resp && resp.ok) {
+      applyState(resp.state);
+      if (resp.plot && resp.plot.ok) { S.plotData = resp.plot; drawCanvas(); }
+      showToast(T().toastResetOne);
+    }
+  });
+
+  $("btnSyncAll").addEventListener("click", async () => {
+    if (!S.activeChannelKey || !S.selectedRowIndices.length) return;
+    const resp = await api().apply_bounds_to_all(S.selectedRowIndices[0], S.activeChannelKey);
+    if (!resp.ok) { showToast(resp.error, "err"); return; }
+    applyState(resp.state);
+    if (resp.plot && resp.plot.ok) { S.plotData = resp.plot; drawCanvas(); }
+    showToast(T().toastSyncAll, "ok");
+  });
+
+  $("inpSearch").addEventListener("input", (e) => { S.searchText = e.target.value; renderTable(); });
+
+  $("btnAddXic").addEventListener("click", () => {
+    if (!S.state || !S.state.functions || !S.state.functions.length) { showToast(T().toastNeedRaw, "err"); return; }
+    $("xicFuncSel").innerHTML = S.state.functions.map(f => `<option value="${f.func_index}">${escHtml(f.label)}</option>`).join("");
+    $("xicModal").classList.add("open");
+  });
+  const closeXic = () => $("xicModal").classList.remove("open");
+  $("btnCloseXic").addEventListener("click", closeXic);
+  $("btnCancelXic").addEventListener("click", closeXic);
+  $("btnOkXic").addEventListener("click", async () => {
+    const resp = await api().add_xic_channel(
+      Number($("xicFuncSel").value),
+      Number($("xicMzInp").value),
+      Number($("xicTolInp").value),
+      $("xicNameInp").value
+    );
+    if (!resp.ok) { showToast(resp.error, "err"); return; }
+    closeXic(); applyState(resp.state); await refreshPlot(); showToast(T().toastAddXicOk, "ok");
+  });
+
+  $("btnExport").addEventListener("click", async () => {
+    try {
+      const resp = await api().export_excel();
+      if (!resp || resp.cancelled) return;
+      if (!resp.ok) { showToast(resp.error, "err"); return; }
+      S.lastExportPath = resp.path;
+      $("exportPathBox").textContent = resp.path;
+      $("exportModal").classList.add("open");
+      setFooter(T().msgExportOk(resp.path));
+    } catch (err) {
+      const msg = T().errExport + (err && err.message ? err.message : String(err));
+      showToast(msg, "err"); setFooter(msg);
+    }
+  });
+  $("btnCloseExp").addEventListener("click", () => $("exportModal").classList.remove("open"));
+  $("btnOpenExpFile").addEventListener("click", () => { $("exportModal").classList.remove("open"); api().open_path(S.lastExportPath); });
+  $("btnOpenExpFolder").addEventListener("click", () => { $("exportModal").classList.remove("open"); api().open_folder_select(S.lastExportPath); });
+
+  const canvas = $("chromCanvas");
+  const tooltip = $("plotTooltip");
+
+  canvas.addEventListener("mousedown", (e) => {
+    if (e.button !== 0 || !S.plotRect || !S.plotData || S.plotData.overlay) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const pr = S.plotRect;
+    if (x < pr.x || x > pr.x + pr.w) return;
+    S.dragging = true; S.dragStartPx = x; S.dragCurrPx = x;
+    tooltip.style.display = "none";
+    drawCanvas();
+  });
+
+  window.addEventListener("mousemove", (e) => {
+    const pr = S.plotRect;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    if (S.dragging && pr) {
+      S.dragCurrPx = Math.max(pr.x, Math.min(pr.x + pr.w, x));
+      const rtA = pr.xMin + ((Math.min(S.dragStartPx, S.dragCurrPx) - pr.x) / pr.w) * (pr.xMax - pr.xMin);
+      const rtB = pr.xMin + ((Math.max(S.dragStartPx, S.dragCurrPx) - pr.x) / pr.w) * (pr.xMax - pr.xMin);
+      setFooter(T().msgDrag(rtA.toFixed(3), rtB.toFixed(3)));
+      drawCanvas();
+      return;
+    }
+
+    if (pr && S.plotData && !S.plotData.overlay && x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) {
+      S.hoverPx = x;
+      const rt = pr.xMin + ((x - pr.x) / pr.w) * (pr.xMax - pr.xMin);
+      const ni = findNearestIdx(S.plotData.t, rt);
+      const tVal = S.plotData.t[ni], yR = S.plotData.y_raw[ni], yS = S.plotData.y_smooth[ni];
+      const dict = T();
+      tooltip.innerHTML = S.plotData.smoothed
+        ? `RT: ${tVal.toFixed(3)} min<br/>${dict.ttSmooth}: ${Math.round(yS).toLocaleString("en-US")}<br/>${dict.ttRaw}: ${Math.round(yR).toLocaleString("en-US")}`
+        : `RT: ${tVal.toFixed(3)} min<br/>${dict.ttInt}: ${Math.round(yR).toLocaleString("en-US")}`;
+      tooltip.style.display = "block";
+      tooltip.style.left = ((x + 14 + 135 > rect.width) ? (x - 142) : (x + 14)) + "px";
+      tooltip.style.top = Math.max(8, y - 34) + "px";
+      drawCanvas();
+    } else if (S.hoverPx !== null) {
+      S.hoverPx = null; tooltip.style.display = "none"; drawCanvas();
+    }
+  });
+
+  window.addEventListener("mouseup", async () => {
+    if (!S.dragging) return;
+    S.dragging = false;
+    const pr = S.plotRect;
+    if (!pr || Math.abs(S.dragCurrPx - S.dragStartPx) < 6) { drawCanvas(); return; }
+    const rtA = pr.xMin + ((Math.min(S.dragStartPx, S.dragCurrPx) - pr.x) / pr.w) * (pr.xMax - pr.xMin);
+    const rtB = pr.xMin + ((Math.max(S.dragStartPx, S.dragCurrPx) - pr.x) / pr.w) * (pr.xMax - pr.xMin);
+    if (rtB - rtA < 0.005 || !S.activeChannelKey || !S.selectedRowIndices.length) { drawCanvas(); return; }
+    const resp = await api().set_manual_bounds(S.selectedRowIndices[0], S.activeChannelKey, rtA, rtB);
+    if (resp && resp.ok) {
+      applyState(resp.state);
+      if (resp.plot && resp.plot.ok) { S.plotData = resp.plot; drawCanvas(); }
+      setFooter(T().msgManualDone(rtA.toFixed(3), rtB.toFixed(3)));
+    }
+  });
+
+  canvas.addEventListener("wheel", (e) => {
+    if (!S.plotRect) return;
+    e.preventDefault();
+    const pr = S.plotRect;
+    const rect = canvas.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (e.clientX - rect.left - pr.x) / pr.w));
+    const center = pr.xMin + frac * (pr.xMax - pr.xMin);
+    const factor = e.deltaY < 0 ? 0.78 : 1.28;
+    let newSpan = (pr.xMax - pr.xMin) * factor;
+    const fullSpan = pr.fullMax - pr.fullMin;
+    if (newSpan >= fullSpan * 0.99) {
+      S.customXRange = null; S.zoomToPeak = false;
+      $("btnToggleZoom").textContent = T().btnPeakZoom;
+    } else {
+      newSpan = Math.max(0.05, newSpan);
+      let n0 = center - frac * newSpan, n1 = n0 + newSpan;
+      if (n0 < pr.fullMin) { n0 = pr.fullMin; n1 = n0 + newSpan; }
+      if (n1 > pr.fullMax) { n1 = pr.fullMax; n0 = Math.max(pr.fullMin, n1 - newSpan); }
+      S.customXRange = [n0, n1];
+    }
+    drawCanvas();
+  }, { passive: false });
+
+  canvas.addEventListener("dblclick", () => {
+    S.customXRange = null; S.zoomToPeak = !S.zoomToPeak;
+    $("btnToggleZoom").textContent = S.zoomToPeak ? T().btnFullView : T().btnPeakZoom;
+    drawCanvas();
+  });
+
+  const splitter = $("hSplitter");
+  const plotCard = $("plotCard");
+  let resizing = false;
+  splitter.addEventListener("mousedown", () => { resizing = true; document.body.style.cursor = "row-resize"; });
+  window.addEventListener("mousemove", (e) => {
+    if (!resizing) return;
+    const mainRect = plotCard.parentElement.getBoundingClientRect();
+    plotCard.style.height = Math.max(200, Math.min(mainRect.height - 180, e.clientY - mainRect.top)) + "px";
+    drawCanvas();
+  });
+  window.addEventListener("mouseup", () => {
+    if (resizing) { resizing = false; document.body.style.cursor = ""; drawCanvas(); }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    if (!S.state || !S.state.rows.length) return;
+    e.preventDefault();
+    const rows = [...document.querySelectorAll("#seqTbody tr[data-row-idx]")].map(tr => Number(tr.dataset.rowIdx));
+    if (!rows.length) return;
+    const cur = S.selectedRowIndices[0];
+    let pos = rows.indexOf(cur);
+    pos = pos < 0 ? 0 : (e.key === "ArrowDown" ? Math.min(rows.length - 1, pos + 1) : Math.max(0, pos - 1));
+    S.selectedRowIndices = [rows[pos]];
+    renderTable();
+    const tr = document.querySelector(`#seqTbody tr[data-row-idx="${rows[pos]}"]`);
+    if (tr) tr.scrollIntoView({ block: "nearest" });
+    refreshPlot();
+  });
+
+  window.addEventListener("resize", () => drawCanvas());
+}
+
+window.addEventListener("pywebviewready", async () => {
+  bindEvents();
+  await api().set_language(S.lang);
+  applyLanguageUI();
+  const resp = await api().get_initial_state();
+  if (resp && resp.ok) applyState(resp.state);
+  drawCanvas();
+});
+</script>
+</body>
+</html>
